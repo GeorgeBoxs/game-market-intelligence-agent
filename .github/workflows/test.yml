@@ -1,0 +1,32 @@
+name: Test
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python: ["3.11", "3.13", "3.14"]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Test the dependency-free CLI
+        run: |
+          python -m unittest discover -s tests -v
+          python -m chartharbor demo
+          python -m chartharbor --demo brief
+      - name: Check packaged migrations and optional MCP
+        if: matrix.python == '3.13'
+        run: |
+          python -m pip install '.[mcp]'
+          python -m unittest discover -s tests -v
+          cd "$RUNNER_TEMP"
+          chartharbor demo
+          chartharbor --demo profile android demo.6
