@@ -13,6 +13,12 @@ flowchart LR
     G --> H[Offline HTML and JSON]
     G --> I[Read-only MCP]
     I --> J[User-selected AI client]
+    K[Ad libraries and local imports] --> E
+    L[Authorized local clips] --> M[Optional visual signatures]
+    M --> F
+    F --> N[Creative evidence by listing and country]
+    N --> H
+    N --> I
 ```
 
 ## Boundaries
@@ -26,6 +32,9 @@ flowchart LR
 | `db`, `migrations/` | Own all dataset writes, uniqueness, transactional replacement and schema versions |
 | `analysis` | Compute exact day differences and cross-market qualification using SQLite and Python |
 | `report`, `mcp_server` | Present local observations in a private file or bounded, read-only tool results |
+| `ad_cli`, `creatives` | Validate ad requests and normalize provider-specific metadata |
+| `ad_db`, `ad_report` | Keep observation history, cross-reference listings and build the review queue |
+| `media` | Decode local clips in an optional dependency and compare aligned visual samples |
 
 The assistant can select questions and explain the evidence. Python and SQLite compute positions, coverage and qualifying entries. The MCP server uses stdio, read-only database connections and a fixed tool set. It never schedules a collection. All marketplace text is untrusted input. A remote model may receive whatever the user chooses to query through the client.
 
@@ -79,7 +88,25 @@ The application currently tracks top-free charts only. The snapshot key includes
 - **Chart integrity.** Ranks must be contiguous from 1 through the requested depth, with a distinct ID at each position. Recollection replaces a complete same-day snapshot in a transaction. If a batch fails, the transaction rolls back and the CLI returns an error.
 - **Estimate integrity.** Each observation keeps its provider, period, region, unit and metric. Repeating the same observation updates its value. Unknown currencies remain unknown. No interpolation or cross-provider sum is applied.
 - **Missing history.** A brief compares exact endpoints. A shortlist also requires a position for each day in the interval and in every qualifying market. A chart entry can be a returning game. Position changes alone do not measure marketing impact.
-- **Recovery.** Use SQLite's online backup API to back up the local database or close every connection before copying database files. Schema version 1 has a forward and a reverse migration. The reverse drops research tables and is tested only on disposable databases. Restore a backup to recover data.
+- **Recovery.** Use SQLite's online backup API to back up the local database or close every connection before copying database files. The first writable command upgrades schema 1 to 2 under a single immediate transaction. The read-only MCP server cannot migrate. Each version has a reverse migration for disposable test databases. Reversing version 2 removes all creative data and retains the shared listing catalog. Restore a backup to recover data.
+
+### Creative observations
+
+```mermaid
+erDiagram
+    AD_RUNS ||--o{ AD_OBSERVATIONS : collected
+    CREATIVES ||--|{ AD_OBSERVATIONS : history
+    AD_OBSERVATIONS ||--o{ AD_LISTINGS : identifies
+    LISTINGS ||--o{ AD_LISTINGS : matches
+    AD_OBSERVATIONS ||--o{ AD_ASSETS : references
+    CREATIVES ||--o| CREATIVE_REVIEWS : explains
+    CREATIVES ||--o{ CREATIVE_CLIPS : links
+    CLIP_ANALYSES ||--o{ CREATIVE_CLIPS : describes
+```
+
+Each creative has a stable local reference keyed by provider, country and provider ID. Repeated searches append observations. An unfiltered view selects the latest observation per key. A game filter selects the latest observation matching that exact store and ID, even when the vendor has reused a media identifier across platforms. Metrics in history retain their original query scope. Reviews and manually associated clips belong to the creative.
+
+Asset references use a composite key of observation, media kind and host/path digest. A reference can occur in many ads. Link digests omit query parameters and cannot establish content identity. Authorized local files are keyed separately by SHA-256. See the [creative workflow](creatives.md) for collection limits and interpretation.
 
 ## Operating assumptions
 
@@ -91,7 +118,7 @@ Move to a server database and a durable job queue if several writers need to ope
 
 ## Adding an adapter
 
-1. Implement chart or estimate collection in `chartharbor/providers/`. Return `Snapshot` objects or a list of `Metric` values. Keep transport and parsing out of the analysis layer.
-2. Register the source and credential names in `pipeline.SOURCES`. Add dispatch, scope checks and a preview. Keep the free scout isolated from credentialed adapters.
+1. Implement collection in `chartharbor/providers/`. Return `Snapshot` objects, a list of `Metric` values or an `AdBatch`. Keep transport and parsing out of the analysis layer.
+2. Register the source and credential names in `pipeline.SOURCES` or `ad_cli.SOURCES`. Add dispatch, scope checks and a preview. Keep the free scout isolated from credentialed adapters.
 3. Test missing values, zeros, duplicate IDs, wrong markets, malformed responses, quota behavior and periods with synthetic fixtures.
 4. Update the provider guide and add only the intended source and test paths to the Git and Docker allowlists.

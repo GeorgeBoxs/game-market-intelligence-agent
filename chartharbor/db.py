@@ -7,6 +7,7 @@ from pathlib import Path
 from .models import Metric, Snapshot
 
 MIGRATIONS = Path(__file__).with_name("migrations")
+SCHEMA = ("20261213_000001_initial", "20261214_000002_creatives")
 
 
 def data_home() -> Path:
@@ -16,7 +17,7 @@ def data_home() -> Path:
 
 def connect(path: Path) -> sqlite3.Connection:
     path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
-    if not path.exists():
+    if str(path) != ":memory:" and not path.exists():
         path.touch(mode=0o600, exist_ok=True)
     conn = sqlite3.connect(path, timeout=10)
     conn.row_factory = sqlite3.Row
@@ -25,10 +26,10 @@ def connect(path: Path) -> sqlite3.Connection:
         conn.execute("PRAGMA journal_mode=WAL")
         conn.execute("BEGIN IMMEDIATE")
         version = conn.execute("PRAGMA user_version").fetchone()[0]
-        if version > 1:
+        if not 0 <= version <= len(SCHEMA):
             raise ValueError("This database requires a newer release")
-        if not version:
-            migration = MIGRATIONS / "20261213_000001_initial.up.sql"
+        for expected, name in enumerate(SCHEMA[version:], version + 1):
+            migration = MIGRATIONS / f"{name}.up.sql"
             # Avoid executescript's implicit commit between the version check and DDL.
             pending = ""
             for line in migration.read_text(encoding="utf-8").splitlines(True):
@@ -38,6 +39,8 @@ def connect(path: Path) -> sqlite3.Connection:
                     pending = ""
             if pending.strip():
                 raise RuntimeError("Incomplete migration")
+            if conn.execute("PRAGMA user_version").fetchone()[0] != expected:
+                raise RuntimeError("Unexpected migration version")
         conn.commit()
         return conn
     except Exception:

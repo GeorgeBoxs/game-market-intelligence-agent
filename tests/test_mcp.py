@@ -73,7 +73,14 @@ class SDKTests(unittest.IsolatedAsyncioTestCase):
         tools = await self.server.list_tools()
         self.assertEqual(
             {tool.name for tool in tools},
-            {"list_charts", "chart_movers", "game_profile", "market_brief", "cross_market_movers"},
+            {
+                "list_charts",
+                "chart_movers",
+                "game_profile",
+                "market_brief",
+                "cross_market_movers",
+                "creative_evidence",
+            },
         )
         for tool in tools:
             self.assertTrue(tool.annotations.readOnlyHint)
@@ -91,6 +98,7 @@ class SDKTests(unittest.IsolatedAsyncioTestCase):
             db.save_charts(conn, [chart(1, range(1, 8)), chart(8, [2, 3, 4, 5, 6, 7, 1])])
 
         charts = await self.call("list_charts")
+        self.assertEqual(await self.call("creative_evidence"), [])
         self.assertEqual(charts[0]["samples"], 2)
         movements = await self.call(
             "chart_movers",

@@ -11,7 +11,7 @@ from contextlib import closing
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
-from . import __version__, analysis, db, demo, pipeline
+from . import __version__, ad_cli, analysis, db, demo, pipeline
 from .models import ProviderError
 
 STORES = ("ios", "android")
@@ -35,6 +35,7 @@ def parser() -> argparse.ArgumentParser:
     root.add_argument("--version", action="version", version=__version__)
     root.add_argument("--demo", action="store_true", help="Read the isolated demo database")
     sub = root.add_subparsers(dest="command", required=True)
+    ad_cli.register(sub, _country, _depth)
     sub.add_parser("demo", help="Create a fictional database and offline HTML report")
     sub.add_parser("providers", help="Show available integrations and credential status")
     sub.add_parser("charts", help="List chart coverage as JSON")
@@ -130,11 +131,17 @@ def _report(conn, folder: Path, days: int) -> None:
 
     if not 1 <= days <= 365:
         raise ValueError("Use a lookback of 1 to 365 days")
-    content = render(conn, days)
-    dest = folder / "report.html"
-    with tempfile.NamedTemporaryFile(mode="wb", dir=folder, delete=False) as f:
-        f.write(content.encode("utf-8"))
-    os.replace(f.name, dest)
+    write_report(folder / "report.html", render(conn, days))
+
+
+def write_report(dest: Path, content: str) -> None:
+    f = tempfile.NamedTemporaryFile(mode="wb", dir=dest.parent, delete=False)
+    try:
+        with f:
+            f.write(content.encode("utf-8"))
+        os.replace(f.name, dest)
+    finally:
+        Path(f.name).unlink(missing_ok=True)
     print(dest)
 
 
@@ -184,6 +191,8 @@ def run(a) -> int:
         raise ValueError("Use the live workspace for collection and enrichment")
     folder = db.data_home() / ("demo" if a.demo or a.command == "demo" else "live")
     path = folder / "market.sqlite3"
+    if a.command == "ads":
+        return ad_cli.run(a, path)
     if a.command == "mcp":
         from .mcp_server import serve
 

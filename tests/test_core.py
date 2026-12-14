@@ -112,7 +112,8 @@ class StorageTests(unittest.TestCase):
         with self.assertRaises(sqlite3.IntegrityError):
             self.conn.execute("DELETE FROM listings")
         self.conn.rollback()
-        self.conn.executescript(next(db.MIGRATIONS.glob("*.down.sql")).read_text())
+        for name in reversed(db.SCHEMA):
+            self.conn.executescript((db.MIGRATIONS / f"{name}.down.sql").read_text())
         self.assertEqual(self.conn.execute("PRAGMA user_version").fetchone()[0], 0)
         self.assertEqual(
             self.conn.execute("SELECT count(*) FROM sqlite_master WHERE type='table'").fetchone()[
@@ -123,7 +124,7 @@ class StorageTests(unittest.TestCase):
         self.conn.close()
         reopened = db.connect(self.path)
         self.addCleanup(reopened.close)
-        self.assertEqual(reopened.execute("PRAGMA user_version").fetchone()[0], 1)
+        self.assertEqual(reopened.execute("PRAGMA user_version").fetchone()[0], len(db.SCHEMA))
 
     def test_shortlist_needs_complete_daily_coverage_across_markets(self):
         demo.seed(self.conn)
