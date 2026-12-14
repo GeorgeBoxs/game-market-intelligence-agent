@@ -5,7 +5,7 @@
 ![SQLite](https://img.shields.io/badge/SQLite-local-12695c)
 [![License](https://img.shields.io/badge/license-MIT-12695c)](LICENSE)
 
-**Which mobile games are climbing, and what are their ads promising players?** ChartHarbor checks daily chart coverage, builds a shortlist and links ad observations to native store IDs. Review the evidence in offline reports or query it through six read-only MCP tools.
+**When do players get to do what a mobile game ad shows?** ChartHarbor finds games climbing the charts, links specific ads to their store listings and turns product clues into manual playtests. Review the evidence in three offline reports or query it through seven read-only MCP tools.
 
 The core runs on the Python standard library. The offline demo needs no account, network access, database server or model subscription.
 
@@ -17,6 +17,7 @@ cd game-market-intelligence-agent
 python3 -m chartharbor demo
 python3 -m chartharbor --demo shortlist --end 2026-03-08
 python3 -m chartharbor --demo ads report
+python3 -m chartharbor --demo play report
 ```
 
 Open the HTML path printed by the first command. In the fictional dataset, **Polar Parcels** rises from eighth to first in Canada and from seventh to first in the UK. The shortlist requires all eight daily observations in both countries. Remove one day in either market and this candidate drops out.
@@ -53,6 +54,18 @@ python3 -m chartharbor ads providers
 
 For real data, start with Apple Ad Repository or Snap Ads Gallery. Import Google Transparency data locally, add approved APIs as needed, or compare your own clips with the optional media extra. The report distinguishes empty searches, partial pages and failed requests. It never loads an external player or executes an ad.
 
+## Test a gameplay hypothesis
+
+The [playtest desk](docs/gameplay.md) separates a demonstration, a forced tutorial step and free control. In the demo a crate slides at 17 seconds. At 42 seconds the player follows a prescribed route. The player first chooses their own route at 74 seconds. Change the comparison window in the report to see how this affects the answer.
+
+```bash
+python3 -m chartharbor --demo play tasks --plan 1
+python3 -m chartharbor --demo play compare --horizon 60
+python3 -m chartharbor --demo play compare --horizon 180
+```
+
+Start with a question alone. Optionally add an authorized local APK, split APK set or IPA, reported SDKs or a reviewed ad. The offline editor supports manual observations and local video playback. Hypotheses stay separate from observed outcomes.
+
 ## Add data sources one at a time
 
 | Use case | Keyless | Optional credentials |
@@ -64,6 +77,8 @@ For real data, start with Apple Ad Repository or Snap Ads Gallery. Import Google
 | Recent download estimates | — | AppBrain |
 | Ad metadata | Apple, Snap, local Google and CSV imports | Meta, TikTok, AppMagic, MobileAction |
 | Clip fingerprints and approximate cuts | Local OpenCV extra | — |
+| Build and SDK references | Local package inventory | AppBrain libraries |
+| Gameplay research | Rules, optional local Ollama, manual video review | — |
 
 ```bash
 python3 -m chartharbor providers
@@ -98,11 +113,11 @@ Example stdio client configuration for the fictional dataset follows. Replace th
 
 > Which games gained at least five places in two markets by March 8, 2026? Show the before and after ranks, check missing days and separate estimates from observations.
 
-The tools are `list_charts`, `chart_movers`, `cross_market_movers`, `game_profile`, `market_brief` and `creative_evidence`. They accept no SQL, paths or credentials. They cannot invoke a provider or modify data. Creative evidence excludes search terms, analyst notes and clip fingerprints. Remove `--demo` only when you trust your MCP client and its model with the returned records. For strictly local processing, use the CLI or a local client with a local model.
+The tools are `list_charts`, `chart_movers`, `cross_market_movers`, `game_profile`, `market_brief`, `creative_evidence` and `gameplay_summary`. They accept no SQL, paths or credentials. They cannot invoke a provider or modify data. Creative evidence excludes search terms, analyst notes and clip fingerprints. Gameplay summaries exclude questions, notes, resource names and media fingerprints. Remove `--demo` only when you trust your MCP client and its model with the returned records. For strictly local processing, use the CLI or a local client with a local model.
 
 ## Data ownership and deployment
 
-The default data folder is `~/.local/share/chartharbor/`. Each of `demo/` and `live/` has a separate `market.sqlite3`, `report.html` and `creative-report.html` after report generation. Set `CHARTHARBOR_HOME` to change the parent folder. Keep it outside source control. The database and reports are plaintext. Provider calls send the chosen filters to the requested service.
+The default data folder is `~/.local/share/chartharbor/`. Each of `demo/` and `live/` has a separate `market.sqlite3`, `report.html`, `creative-report.html` and `gameplay-report.html` after report generation. Set `CHARTHARBOR_HOME` to change the parent folder. Keep it outside source control. The database, downloads and reports are plaintext. Provider calls send the chosen filters to the requested service.
 
 ```bash
 docker build -t chartharbor:local .

@@ -134,6 +134,13 @@ def build_server(db_path: Path):
             raise ValueError("Choose 1 to 25 ads.")
         return _read(db_path, _ads, store, app_id, country, limit, provider)
 
+    @server.tool(annotations=read_only)
+    def gameplay_summary(store: str, app_id: str, horizon: int = 600) -> dict[str, Any]:
+        """Latest 25 manual playtests. Horizon is in seconds. No notes, media or hypotheses."""
+        from .play_session import public_summary
+
+        return _read(db_path, public_summary, store, app_id, horizon)
+
     return server
 
 

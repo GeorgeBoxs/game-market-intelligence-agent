@@ -23,6 +23,7 @@ jobs:
           python -m chartharbor demo
           python -m chartharbor --demo brief
           python -m chartharbor --demo ads report
+          python -m chartharbor --demo play report
       - name: Check packaged migrations, media and MCP
         if: matrix.python == '3.13'
         run: |
@@ -32,3 +33,4 @@ jobs:
           chartharbor demo
           chartharbor --demo profile android demo.6
           chartharbor --demo ads list --store android --app-id demo.6
+          chartharbor --demo play compare --horizon 60

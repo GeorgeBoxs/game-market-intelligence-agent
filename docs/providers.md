@@ -25,7 +25,7 @@ Supply credentials through the process environment or a secret manager. ChartHar
 | [Apify](https://apify.com/edgar-sargsyan/google-play-game-charts-tracker) | `APIFY_TOKEN` | One Android chart, top 100 maximum. Requests a $0.10 ceiling per run. A timeout can leave a job running. |
 | [ASOMobile](https://asomobile.net/en/api/) | `ASOMOBILE_TOKEN` | Current chart. Category lookup and bounded ticket polling. |
 | [AppstoreSpy](https://api.appstorespy.com/pricing.json) | `APPSTORESPY_KEY` | Single dated chart or worldwide calendar-month estimates. |
-| [AppBrain](https://www.appbrain.com/docs/api/specification) | `APPBRAIN_KEY` | One lookup per native ID. Rolling 30-day downloads, subject to availability. |
+| [AppBrain](https://www.appbrain.com/docs/api/specification) | `APPBRAIN_KEY` | One lookup per native ID. Both `enrich appbrain` and `play sdk` retain available 30-day download estimates and [library identifiers](gameplay.md). |
 | [AppMagic](appmagic.md) | `APPMAGIC_LOGIN`, `APPMAGIC_PASSWORD` | API login and password. One daily-history request per ID. Country or GLOBAL. |
 | [Appfigures](https://docs.appfigures.com/reference/estimates/) | `APPFIGURES_TOKEN` | [Personal access token](https://docs.appfigures.com/guides/authentication/personal-access-tokens/). One country and explicit product mappings. Requires public data access. |
 | [AppTweak](https://developers.apptweak.com/reference/app-metrics-history) | `APPTWEAK_KEY` | Up to five IDs, daily history for one market. Requires estimate permissions. |

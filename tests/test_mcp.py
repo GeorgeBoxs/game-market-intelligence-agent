@@ -80,6 +80,7 @@ class SDKTests(unittest.IsolatedAsyncioTestCase):
                 "market_brief",
                 "cross_market_movers",
                 "creative_evidence",
+                "gameplay_summary",
             },
         )
         for tool in tools:
@@ -99,6 +100,7 @@ class SDKTests(unittest.IsolatedAsyncioTestCase):
 
         charts = await self.call("list_charts")
         self.assertEqual(await self.call("creative_evidence"), [])
+        self.assertEqual(await self.call("gameplay_summary", store="ios", app_id="1"), [])
         self.assertEqual(charts[0]["samples"], 2)
         movements = await self.call(
             "chart_movers",

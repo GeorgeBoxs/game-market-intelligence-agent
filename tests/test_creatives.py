@@ -50,10 +50,11 @@ class CreativeStorageTests(unittest.TestCase):
     def test_upgrade_round_trip_preserves_market_data_and_checks_indexes(self):
         with self.conn:
             self.conn.execute("INSERT INTO listings(store,app_id) VALUES ('ios','123')")
-        self.conn.executescript((db.MIGRATIONS / f"{db.SCHEMA[1]}.down.sql").read_text())
+        for name in reversed(db.SCHEMA[1:]):
+            self.conn.executescript((db.MIGRATIONS / f"{name}.down.sql").read_text())
         self.conn.close()
         with closing(db.connect(self.path)) as conn:
-            self.assertEqual(conn.execute("PRAGMA user_version").fetchone()[0], 2)
+            self.assertEqual(conn.execute("PRAGMA user_version").fetchone()[0], len(db.SCHEMA))
             ad_db.save(conn, "snap", "DE", "studio", AdBatch((AD,)))
             self.assertEqual(conn.execute("SELECT COUNT(*) FROM listings").fetchone()[0], 1)
             for table, field in (
@@ -68,7 +69,8 @@ class CreativeStorageTests(unittest.TestCase):
                 self.assertIn("INDEX", plan.fetchone()[3])
             self.assertFalse(conn.execute("PRAGMA foreign_key_check").fetchall())
             self.assertEqual(conn.execute("PRAGMA integrity_check").fetchone()[0], "ok")
-            conn.executescript((db.MIGRATIONS / f"{db.SCHEMA[1]}.down.sql").read_text())
+            for name in reversed(db.SCHEMA[1:]):
+                conn.executescript((db.MIGRATIONS / f"{name}.down.sql").read_text())
             self.assertEqual(conn.execute("SELECT app_id FROM listings").fetchone()[0], "123")
 
     def test_faulty_migration_rolls_back_ddl_and_version(self):

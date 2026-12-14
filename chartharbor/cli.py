@@ -11,7 +11,7 @@ from contextlib import closing
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
-from . import __version__, ad_cli, analysis, db, demo, pipeline
+from . import __version__, ad_cli, analysis, db, demo, pipeline, play_cli, play_db
 from .models import ProviderError
 
 STORES = ("ios", "android")
@@ -36,6 +36,7 @@ def parser() -> argparse.ArgumentParser:
     root.add_argument("--demo", action="store_true", help="Read the isolated demo database")
     sub = root.add_subparsers(dest="command", required=True)
     ad_cli.register(sub, _country, _depth)
+    play_cli.register(sub, _country, _depth)
     sub.add_parser("demo", help="Create a fictional database and offline HTML report")
     sub.add_parser("providers", help="Show available integrations and credential status")
     sub.add_parser("charts", help="List chart coverage as JSON")
@@ -193,6 +194,8 @@ def run(a) -> int:
     path = folder / "market.sqlite3"
     if a.command == "ads":
         return ad_cli.run(a, path)
+    if a.command == "play":
+        return play_cli.run(a, path)
     if a.command == "mcp":
         from .mcp_server import serve
 
@@ -222,6 +225,11 @@ def run(a) -> int:
                 raise ProviderError("No matching snapshots in the requested period")
             total = db.save_charts(conn, batch)
             print(f"Saved {total} complete snapshots through {max(s.day for s in batch)}")
+        elif a.command == "enrich" and a.provider == "appbrain":
+            result = play_db.appbrain(conn, a.store, plan["ids"])
+            print(
+                f"Saved {result['estimates']} estimates and {len(result['inventories'])} SDK inventories"
+            )
         elif a.command == "enrich":
             print(f"Saved {db.save_metrics(conn, pipeline.enrich(**plan))} estimates")
         elif a.command == "scout":
@@ -242,6 +250,6 @@ def run(a) -> int:
 def main(argv=None) -> int:
     try:
         return run(parser().parse_args(argv))
-    except (ValueError, ProviderError, sqlite3.Error, OSError) as exc:
+    except (ValueError, ProviderError, sqlite3.Error, OSError, OverflowError) as exc:
         print(f"ChartHarbor: {exc}", file=sys.stderr)
         return 1

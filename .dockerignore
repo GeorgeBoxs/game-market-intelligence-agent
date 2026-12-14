@@ -37,3 +37,12 @@
 !chartharbor/providers/tiktok_ads.py
 !chartharbor/migrations/20261214_000002_creatives.up.sql
 !chartharbor/migrations/20261214_000002_creatives.down.sql
+!chartharbor/build_inventory.py
+!chartharbor/play_planner.py
+!chartharbor/play_video.py
+!chartharbor/play_db.py
+!chartharbor/play_cli.py
+!chartharbor/play_session.py
+!chartharbor/play_report.py
+!chartharbor/migrations/20261214_000003_gameplay.up.sql
+!chartharbor/migrations/20261214_000003_gameplay.down.sql

@@ -183,7 +183,7 @@ class CommandTests(unittest.TestCase):
         self.call("--demo collect apple --store ios --country CA", 1)
         network.assert_not_called()
 
-    @patch.object(pipeline.brain, "estimates", return_value=[METRIC])
+    @patch.object(pipeline.brain, "lookup", return_value=([METRIC], []))
     def test_explicit_enrichment(self, collect):
         os.environ["APPBRAIN_KEY"] = "test-key"
         self.call("enrich appbrain 1 --store ios --execute")

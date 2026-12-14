@@ -7,7 +7,7 @@ from pathlib import Path
 from .models import Metric, Snapshot
 
 MIGRATIONS = Path(__file__).with_name("migrations")
-SCHEMA = ("20261213_000001_initial", "20261214_000002_creatives")
+SCHEMA = ("20261213_000001_initial", "20261214_000002_creatives", "20261214_000003_gameplay")
 
 
 def data_home() -> Path:
@@ -97,22 +97,27 @@ def save_charts(conn: sqlite3.Connection, snapshots: list[Snapshot]) -> int:
 
 def save_metrics(conn: sqlite3.Connection, metrics: list[Metric]) -> int:
     with conn:
-        for metric in metrics:
-            metric.validate()
-            conn.execute(
-                """INSERT INTO estimates(listing_id, provider, country, start_day, end_day,
+        return insert_metrics(conn, metrics)
+
+
+def insert_metrics(conn: sqlite3.Connection, metrics: list[Metric]) -> int:
+    """Insert metrics within the caller's transaction."""
+    for metric in metrics:
+        metric.validate()
+        conn.execute(
+            """INSERT INTO estimates(listing_id, provider, country, start_day, end_day,
                                         metric, value, unit)
                    VALUES (?,?,?,?,?,?,?,?)
                    ON CONFLICT DO UPDATE SET value=excluded.value, captured_at=CURRENT_TIMESTAMP""",
-                (
-                    _listing(conn, metric.store, metric.app_id),
-                    metric.provider,
-                    metric.country,
-                    metric.start.isoformat(),
-                    metric.end.isoformat(),
-                    metric.name,
-                    metric.value,
-                    metric.unit,
-                ),
-            )
+            (
+                _listing(conn, metric.store, metric.app_id),
+                metric.provider,
+                metric.country,
+                metric.start.isoformat(),
+                metric.end.isoformat(),
+                metric.name,
+                metric.value,
+                metric.unit,
+            ),
+        )
     return len(metrics)

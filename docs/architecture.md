@@ -19,6 +19,14 @@ flowchart LR
     F --> N[Creative evidence by listing and country]
     N --> H
     N --> I
+    O[Local package signals] --> F
+    F --> P[Versioned manual test plan]
+    Q[Optional local classifier] --> P
+    P --> R[Human observations and video timecodes]
+    R --> F
+    F --> S[Window and economy calculations]
+    S --> H
+    S --> I
 ```
 
 ## Boundaries
@@ -35,6 +43,9 @@ flowchart LR
 | `ad_cli`, `creatives` | Validate ad requests and normalize provider-specific metadata |
 | `ad_db`, `ad_report` | Keep observation history, cross-reference listings and build the review queue |
 | `media` | Decode local clips in an optional dependency and compare aligned visual samples |
+| `build_inventory`, `play_video` | Read bounded package signals and container metadata without executing or copying the contents |
+| `play_db`, `play_planner` | Freeze evidence and select manual checks with deterministic rules or a local classifier |
+| `play_cli`, `play_session`, `play_report` | Route explicit requests, validate session revisions, measure events and render the offline editor |
 
 The assistant can select questions and explain the evidence. Python and SQLite compute positions, coverage and qualifying entries. The MCP server uses stdio, read-only database connections and a fixed tool set. It never schedules a collection. All marketplace text is untrusted input. A remote model may receive whatever the user chooses to query through the client.
 
@@ -88,7 +99,7 @@ The application currently tracks top-free charts only. The snapshot key includes
 - **Chart integrity.** Ranks must be contiguous from 1 through the requested depth, with a distinct ID at each position. Recollection replaces a complete same-day snapshot in a transaction. If a batch fails, the transaction rolls back and the CLI returns an error.
 - **Estimate integrity.** Each observation keeps its provider, period, region, unit and metric. Repeating the same observation updates its value. Unknown currencies remain unknown. No interpolation or cross-provider sum is applied.
 - **Missing history.** A brief compares exact endpoints. A shortlist also requires a position for each day in the interval and in every qualifying market. A chart entry can be a returning game. Position changes alone do not measure marketing impact.
-- **Recovery.** Use SQLite's online backup API to back up the local database or close every connection before copying database files. The first writable command upgrades schema 1 to 2 under a single immediate transaction. The read-only MCP server cannot migrate. Each version has a reverse migration for disposable test databases. Reversing version 2 removes all creative data and retains the shared listing catalog. Restore a backup to recover data.
+- **Recovery.** Use SQLite's online backup API or close every connection before copying the database. The first writable command upgrades earlier schemas to version 3 in one immediate transaction. The read-only MCP server cannot migrate. Reverse migrations on disposable test databases in descending order. Reversing version 3 removes playtest data, version 2 removes creative data. Restore a backup to recover data.
 
 ### Creative observations
 
@@ -107,6 +118,21 @@ erDiagram
 Each creative has a stable local reference keyed by provider, country and provider ID. Repeated searches append observations. An unfiltered view selects the latest observation per key. A game filter selects the latest observation matching that exact store and ID, even when the vendor has reused a media identifier across platforms. Metrics in history retain their original query scope. Reviews and manually associated clips belong to the creative.
 
 Asset references use a composite key of observation, media kind and host/path digest. A reference can occur in many ads. Link digests omit query parameters and cannot establish content identity. Authorized local files are keyed separately by SHA-256. See the [creative workflow](creatives.md) for collection limits and interpretation.
+
+### Gameplay observations
+
+```mermaid
+erDiagram
+    LISTINGS ||--o{ PLAY_SOURCES : inventories
+    LISTINGS ||--o{ PLAY_PLANS : identifies
+    AD_LISTINGS o|--o{ PLAY_PLANS : anchors
+    PLAY_PLANS ||--o{ PLAY_SESSIONS : tests
+    PLAY_SESSIONS ||--o{ PLAY_EVENTS : confirms
+```
+
+Each AppBrain lookup reuses the same response for estimates and library inventory. One transaction writes both after validation. A plan stores a bounded JSON snapshot of the exact evidence and task wording. Its digest changes when the input or selected tasks change. This lets a later edit to an ad review coexist with the original hypothesis. A composite foreign key requires an exact observation and listing pair for linked ads. The planner checks the market and separates ad timing from session timing.
+
+The [manual protocol](gameplay.md) orders events by session revision and sequence. Event codes can recur at the same instant. Revisions use an optimistic base revision check inside an immediate transaction. A content digest deduplicates retries. Recording hashes prevent the same file counting twice under one plan or crossing listings. A single recording may test multiple plans for the same listing. Count those as several hypotheses on one session when interpreting results.
 
 ## Operating assumptions
 
